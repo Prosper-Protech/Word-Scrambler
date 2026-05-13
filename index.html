@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Word Scrambler Generator</title>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family:Arial, sans-serif;
+    }
+
+    body{
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      background:linear-gradient(135deg,#141e30,#243b55);
+      padding:20px;
+      color:white;
+    }
+
+    .container{
+      width:100%;
+      max-width:500px;
+      background:rgba(255,255,255,0.08);
+      backdrop-filter:blur(10px);
+      border-radius:20px;
+      padding:30px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    h1{
+      text-align:center;
+      margin-bottom:25px;
+      font-size:2rem;
+    }
+
+    .input-box{
+      display:flex;
+      flex-direction:column;
+      gap:15px;
+    }
+
+    input{
+      padding:15px;
+      border:none;
+      border-radius:12px;
+      font-size:1rem;
+      outline:none;
+    }
+
+    button{
+      padding:14px;
+      border:none;
+      border-radius:12px;
+      background:#00c6ff;
+      color:white;
+      font-size:1rem;
+      font-weight:bold;
+      cursor:pointer;
+      transition:0.3s;
+    }
+
+    button:hover{
+      transform:translateY(-2px);
+      background:#0072ff;
+    }
+
+    .result-card{
+      margin-top:25px;
+      background:white;
+      color:#111;
+      border-radius:20px;
+      padding:25px;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .result-card::before{
+      content:"";
+      position:absolute;
+      top:-50px;
+      right:-50px;
+      width:120px;
+      height:120px;
+      background:rgba(0,114,255,0.1);
+      border-radius:50%;
+    }
+
+    .label{
+      font-size:0.9rem;
+      color:#666;
+      margin-bottom:8px;
+    }
+
+    .word{
+      font-size:2rem;
+      font-weight:bold;
+      margin-bottom:20px;
+      word-wrap:break-word;
+    }
+
+    canvas{
+      display:none;
+    }
+
+    .footer{
+      margin-top:20px;
+      text-align:center;
+      font-size:0.85rem;
+      color:#ddd;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <h1>Word Scrambler</h1>
+
+    <div class="input-box">
+      <input type="text" id="wordInput" placeholder="Enter a word..." />
+
+      <button onclick="generateScramble()">
+        Generate Scramble
+      </button>
+
+      <button onclick="downloadImage()">
+        Download Image
+      </button>
+    </div>
+
+    <div class="result-card" id="card">
+      <div class="label">Original Word</div>
+      <div class="word" id="originalWord">---</div>
+
+      <div class="label">Scrambled Word</div>
+      <div class="word" id="scrambledWord">---</div>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <div class="footer">
+      Stylish Word Scrambler Generator
+    </div>
+
+  </div>
+
+  <script>
+    function scrambleWord(word) {
+      let arr = word.split('');
+
+      for (let i = arr.length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+
+      return arr.join('');
+    }
+
+    function generateScramble() {
+      const input = document.getElementById('wordInput').value.trim();
+
+      if (!input) {
+        alert("Please enter a word");
+        return;
+      }
+
+      let scrambled = scrambleWord(input);
+
+      // Prevent same result if possible
+      while (scrambled === input && input.length > 1) {
+        scrambled = scrambleWord(input);
+      }
+
+      document.getElementById('originalWord').textContent = input;
+      document.getElementById('scrambledWord').textContent = scrambled;
+    }
+
+    function downloadImage() {
+      const original =
+        document.getElementById('originalWord').textContent;
+
+      const scrambled =
+        document.getElementById('scrambledWord').textContent;
+
+      if (original === "---") {
+        alert("Generate a scrambled word first");
+        return;
+      }
+
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+
+      canvas.width = 800;
+      canvas.height = 500;
+
+      // Background
+      const gradient = ctx.createLinearGradient(0,0,800,500);
+      gradient.addColorStop(0, "#141e30");
+      gradient.addColorStop(1, "#243b55");
+
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0,0,800,500);
+
+      // Card
+      ctx.fillStyle = "white";
+      roundRect(ctx, 70, 70, 660, 360, 25, true);
+
+      // Title
+      ctx.fillStyle = "#0072ff";
+      ctx.font = "bold 42px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("WORD SCRAMBLER", 400, 130);
+
+      // Original
+      ctx.fillStyle = "#666";
+      ctx.font = "24px Arial";
+      ctx.fillText("Original Word", 400, 210);
+
+      ctx.fillStyle = "#111";
+      ctx.font = "bold 48px Arial";
+      ctx.fillText(original, 400, 270);
+
+      // Scrambled
+      ctx.fillStyle = "#666";
+      ctx.font = "24px Arial";
+      ctx.fillText("Scrambled Word", 400, 340);
+
+      ctx.fillStyle = "#0072ff";
+      ctx.font = "bold 56px Arial";
+      ctx.fillText(scrambled, 400, 410);
+
+      // Download
+      const link = document.createElement('a');
+      link.download = 'scrambled-word.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+
+    function roundRect(ctx, x, y, width, height, radius, fill) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+
+      ctx.closePath();
+
+      if (fill) {
+        ctx.fill();
+      }
+    }
+  </script>
+
+</body>
+</html>
